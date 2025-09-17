@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Интерактивное звездное небо</title>
+  <style>
+    body {
+      background-color: #000;
+      background-image: radial-gradient(at 20% 80%, #3a1a4a 0%, #111111 70%),
+                        radial-gradient(at 80% 20%, #111144 0%, #111111 70%),
+                        radial-gradient(at 50% 50%, #202035 0%, #111111 100%);
+      background-size: cover;
+      margin: 0;
+      overflow: hidden;
+      --parallax-x: 0;
+      --parallax-y: 0;
+      transform: translate(var(--parallax-x), var(--parallax-y));
+      transition: transform 0.2s ease-out;
+    }
+
+    .static-star {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.8;
+      box-shadow: 0 0 2px 1px rgba(255, 255, 255, 0.2);
+    }
+
+    .falling-star {
+      position: absolute;
+      fill: #fff;
+      filter: drop-shadow(0 0 10px rgba(150, 200, 255, 0.9))
+              drop-shadow(0 0 25px rgba(255, 255, 255, 0.7));
+    }
+
+    @keyframes fallAndRotate {
+      from {
+        transform: translateY(0) rotate(0deg);
+        opacity: 1;
+      }
+      to {
+        transform: translateY(100vh) rotate(360deg);
+        opacity: 0.5;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Шаблон для звезды -->
+  <svg style="position: absolute; width: 0; height: 0;" viewBox="0 0 100 100">
+    <path id="star-path" d="M50 0L61.8 35.8L98.5 38.8L71.2 62.4L79.1 98.4L50 78.4L20.9 98.4L28.8 62.4L1.5 38.8L38.2 35.8Z" />
+  </svg>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const body = document.body;
+      const starColors = ['#fff', '#fcdb9c', '#a8d2ff', '#c2edff'];
+      const maxParallax = 20;
+
+      const starPathTemplate = document.getElementById('star-path');
+
+      // Статичные точки на фоне
+      function createStaticStars() {
+        for (let i = 0; i < 200; i++) {
+          const star = document.createElement('div');
+          star.classList.add('static-star');
+          const size = Math.random() * 2 + 0.5;
+          star.style.width = `${size}px`;
+          star.style.height = `${size}px`;
+          const color = starColors[Math.floor(Math.random() * starColors.length)];
+          star.style.backgroundColor = color;
+          star.style.left = `${Math.random() * 100}vw`;
+          star.style.top = `${Math.random() * 100}vh`;
+          body.appendChild(star);
+        }
+      }
+
+      // Одна падающая звезда
+      function createFallingStar() {
+        const svgStar = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svgStar.classList.add('falling-star');
+        svgStar.setAttribute('viewBox', '0 0 100 100');
+
+        const pathElement = starPathTemplate.cloneNode(true);
+        pathElement.removeAttribute('id');
+        svgStar.appendChild(pathElement);
+
+        const size = Math.random() * 7 + 8;
+        svgStar.style.width = `${size}px`;
+        svgStar.style.height = `${size}px`;
+
+        const startX = Math.random() * window.innerWidth;
+        svgStar.style.left = `${startX}px`;
+        svgStar.style.top = `-20px`;
+
+        const duration = Math.random() * 4 + 3; // 3–7 секунд
+        svgStar.style.animation = `fallAndRotate ${duration}s linear forwards`;
+
+        body.appendChild(svgStar);
+
+        svgStar.addEventListener('animationend', () => {
+          svgStar.remove();
+        });
+      }
+
+      // Параллакс мышкой
+      document.addEventListener('mousemove', (e) => {
+        const xPos = e.clientX / window.innerWidth - 0.5;
+        const yPos = e.clientY / window.innerHeight - 0.5;
+        const xParallax = -xPos * maxParallax;
+        const yParallax = -yPos * maxParallax;
+
+        body.style.setProperty('--parallax-x', `${xParallax}px`);
+        body.style.setProperty('--parallax-y', `${yParallax}px`);
+      });
+
+      // Запуск
+      createStaticStars();
+
+      // Каждые 200 мс создаём 2–3 звезды
+      setInterval(() => {
+        createFallingStar();
+        createFallingStar();
+        if (Math.random() > 0.3) createFallingStar();
+      }, 100);
+    });
+  </script>
+</body>
+</html>
